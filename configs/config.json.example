@@ -3,6 +3,7 @@
     "SERVER_PORT": 3000,
     "HOST": "0.0.0.0",
     "MODEL_PROVIDER": "gemini-cli-oauth",
+    "MODEL_NAME_PREFIX": "",
     "OPENAI_API_KEY": "xxx",
     "OPENAI_BASE_URL": "https://openai/v1",
     "CLAUDE_API_KEY": "xxx",

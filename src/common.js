@@ -44,6 +44,73 @@ export function getProtocolPrefix(provider) {
     return provider; // Return original if no hyphen is found
 }
 
+/**
+ * Strips the custom model name prefix from a model name if it matches.
+ * For example, if prefix is "custom-" and model is "custom-claude-opus-4-5",
+ * it returns "claude-opus-4-5". If no prefix is configured or doesn't match,
+ * returns the original model name.
+ * @param {string} model - The model name from the request.
+ * @param {string} prefix - The configured prefix to strip (e.g., "custom-").
+ * @returns {string} The model name with prefix stripped if applicable.
+ */
+export function stripModelNamePrefix(model, prefix) {
+    if (!prefix || !model) {
+        return model;
+    }
+    // Ensure prefix ends with a separator (like "-") for clean matching
+    const normalizedPrefix = prefix.endsWith('-') ? prefix : prefix + '-';
+    if (model.startsWith(normalizedPrefix)) {
+        const strippedModel = model.substring(normalizedPrefix.length);
+        console.log(`[Model Prefix] Stripped prefix "${normalizedPrefix}" from model: ${model} -> ${strippedModel}`);
+        return strippedModel;
+    }
+    return model;
+}
+
+/**
+ * Adds prefixed versions of models to the model list.
+ * For example, if prefix is "custom" and model is "claude-opus-4-5",
+ * it adds "custom-claude-opus-4-5" to the list while keeping the original.
+ * @param {Object} modelList - The model list object (OpenAI or Gemini format).
+ * @param {string} prefix - The configured prefix to add (e.g., "custom").
+ * @param {string} provider - The provider format (openai, gemini, etc.).
+ * @returns {Object} The model list with prefixed models added.
+ */
+export function addPrefixedModels(modelList, prefix, provider) {
+    if (!prefix || !modelList) {
+        return modelList;
+    }
+
+    // Ensure prefix ends with a separator (like "-") for clean naming
+    const normalizedPrefix = prefix.endsWith('-') ? prefix : prefix + '-';
+
+    if (provider === MODEL_PROTOCOL_PREFIX.OPENAI && modelList.data && Array.isArray(modelList.data)) {
+        // OpenAI format: { object: "list", data: [{ id, object, created, owned_by }] }
+        const prefixedModels = modelList.data.map(model => ({
+            ...model,
+            id: normalizedPrefix + model.id
+        }));
+        return {
+            ...modelList,
+            data: [...modelList.data, ...prefixedModels]
+        };
+    } else if (provider === MODEL_PROTOCOL_PREFIX.GEMINI && modelList.models && Array.isArray(modelList.models)) {
+        // Gemini format: { models: [{ name, ... }] }
+        const prefixedModels = modelList.models.map(model => ({
+            ...model,
+            name: model.name.startsWith('models/')
+                ? 'models/' + normalizedPrefix + model.name.substring(7)
+                : normalizedPrefix + model.name
+        }));
+        return {
+            ...modelList,
+            models: [...modelList.models, ...prefixedModels]
+        };
+    }
+
+    return modelList;
+}
+
 export const ENDPOINT_TYPE = {
     OPENAI_CHAT: 'openai_chat',
     OPENAI_RESPONSES: 'openai_responses',
@@ -336,7 +403,7 @@ export async function handleModelListRequest(req, res, service, endpointType, CO
 
         // 1. Get the model list in the backend's native format.
         const nativeModelList = await service.listModels();
-                
+
         // 2. Convert the model list to the client's expected format, if necessary.
         let clientModelList = nativeModelList;
         if (!getProtocolPrefix(toProvider).includes(getProtocolPrefix(fromProvider))) {
@@ -345,6 +412,9 @@ export async function handleModelListRequest(req, res, service, endpointType, CO
         } else {
             console.log(`[ModelList Convert] Model list format matches. No conversion needed.`);
         }
+
+        // 3. Add prefixed model names if MODEL_NAME_PREFIX is configured
+        clientModelList = addPrefixedModels(clientModelList, CONFIG.MODEL_NAME_PREFIX, fromProvider);
 
         console.log(`[ModelList Response] Sending model list to client: ${JSON.stringify(clientModelList)}`);
         res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -393,11 +463,14 @@ export async function handleContentGenerationRequest(req, res, service, endpoint
     }
 
     // 2. Extract model and determine if the request is for streaming.
-    const { model, isStream } = _extractModelAndStreamInfo(req, originalRequestBody, fromProvider);
+    let { model, isStream } = _extractModelAndStreamInfo(req, originalRequestBody, fromProvider);
 
     if (!model) {
         throw new Error("Could not determine the model from the request.");
     }
+
+    // 2.1. Strip custom model name prefix if configured
+    model = stripModelNamePrefix(model, CONFIG.MODEL_NAME_PREFIX);
     console.log(`[Content Generation] Model: ${model}, Stream: ${isStream}`);
 
     // 2.5. 如果使用了提供商池，根据模型重新选择提供商（支持 Fallback）
