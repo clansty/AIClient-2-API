@@ -24,6 +24,10 @@ async function loadConfiguration() {
         if (portEl) portEl.value = data.SERVER_PORT || 3000;
         if (modelProviderEl) modelProviderEl.value = data.MODEL_PROVIDER || 'gemini-cli-oauth';
         if (systemPromptEl) systemPromptEl.value = data.systemPrompt || '';
+
+        // 模型名称前缀
+        const modelNamePrefixEl = document.getElementById('modelNamePrefix');
+        if (modelNamePrefixEl) modelNamePrefixEl.value = data.MODEL_NAME_PREFIX || '';
         
         // Gemini CLI OAuth
         const projectIdEl = document.getElementById('projectId');
@@ -157,6 +161,7 @@ async function saveConfiguration() {
         HOST: document.getElementById('host')?.value || '127.0.0.1',
         SERVER_PORT: parseInt(document.getElementById('port')?.value || 3000),
         MODEL_PROVIDER: document.getElementById('modelProvider')?.value || 'gemini-cli-oauth',
+        MODEL_NAME_PREFIX: document.getElementById('modelNamePrefix')?.value || '',
         systemPrompt: document.getElementById('systemPrompt')?.value || '',
     };
 
