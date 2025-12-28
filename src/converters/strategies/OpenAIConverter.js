@@ -243,12 +243,22 @@ export class OpenAIConverter extends BaseConverter {
         }
 
         if (openaiRequest.tools?.length) {
-            claudeRequest.tools = openaiRequest.tools.map(t => ({
-                name: t.function.name,
-                description: t.function.description || '',
-                input_schema: t.function.parameters || { type: 'object', properties: {} }
-            }));
-            claudeRequest.tool_choice = this.buildClaudeToolChoice(openaiRequest.tool_choice);
+            const validTools = [];
+            for (const t of openaiRequest.tools) {
+                if (t && typeof t === 'object' && t.function) {
+                    validTools.push({
+                        name: t.function.name,
+                        description: t.function.description || '',
+                        input_schema: t.function.parameters || { type: 'object', properties: {} }
+                    });
+                } else {
+                    console.warn('[OpenAI->Claude] Invalid tool detected, skipping:', JSON.stringify(t));
+                }
+            }
+            if (validTools.length > 0) {
+                claudeRequest.tools = validTools;
+                claudeRequest.tool_choice = this.buildClaudeToolChoice(openaiRequest.tool_choice);
+            }
         }
 
         return claudeRequest;

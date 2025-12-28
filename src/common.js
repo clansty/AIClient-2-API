@@ -471,6 +471,10 @@ export async function handleContentGenerationRequest(req, res, service, endpoint
 
     // 2.1. Strip custom model name prefix if configured
     model = stripModelNamePrefix(model, CONFIG.MODEL_NAME_PREFIX);
+    // Update the model in the request body so subsequent processing uses the stripped name
+    if (originalRequestBody.model) {
+        originalRequestBody.model = model;
+    }
     console.log(`[Content Generation] Model: ${model}, Stream: ${isStream}`);
 
     // 2.5. 如果使用了提供商池，根据模型重新选择提供商（支持 Fallback）

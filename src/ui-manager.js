@@ -643,6 +643,7 @@ export async function handleUIApiRequests(method, pathParam, req, res, currentCo
             if (newConfig.HOST !== undefined) currentConfig.HOST = newConfig.HOST;
             if (newConfig.SERVER_PORT !== undefined) currentConfig.SERVER_PORT = newConfig.SERVER_PORT;
             if (newConfig.MODEL_PROVIDER !== undefined) currentConfig.MODEL_PROVIDER = newConfig.MODEL_PROVIDER;
+            if (newConfig.MODEL_NAME_PREFIX !== undefined) currentConfig.MODEL_NAME_PREFIX = newConfig.MODEL_NAME_PREFIX;
             if (newConfig.PROJECT_ID !== undefined) currentConfig.PROJECT_ID = newConfig.PROJECT_ID;
             if (newConfig.OPENAI_API_KEY !== undefined) currentConfig.OPENAI_API_KEY = newConfig.OPENAI_API_KEY;
             if (newConfig.OPENAI_BASE_URL !== undefined) currentConfig.OPENAI_BASE_URL = newConfig.OPENAI_BASE_URL;
@@ -706,6 +707,7 @@ export async function handleUIApiRequests(method, pathParam, req, res, currentCo
                     SERVER_PORT: currentConfig.SERVER_PORT,
                     HOST: currentConfig.HOST,
                     MODEL_PROVIDER: currentConfig.MODEL_PROVIDER,
+                    MODEL_NAME_PREFIX: currentConfig.MODEL_NAME_PREFIX,
                     OPENAI_API_KEY: currentConfig.OPENAI_API_KEY,
                     OPENAI_BASE_URL: currentConfig.OPENAI_BASE_URL,
                     CLAUDE_API_KEY: currentConfig.CLAUDE_API_KEY,
